@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Зачёт · Портал зачётов ЛСПК</title>
+<link rel="icon" href="assets/img/logo.jpg">
+<link rel="stylesheet" href="assets/css/app.css">
+<script type="application/json" id="app-base" data-base="."></script>
+</head>
+<body>
+<main class="shell" style="padding-top:12px">
+
+  <section class="panel hidden" id="intro">
+    <div class="brand" style="margin-bottom:22px">
+      <img src="assets/img/logo.jpg" alt="Логотип ЛСПК" style="width:88px;height:88px;object-fit:contain">
+      <div class="brand-text"><b>ГАПОУ КК «Ленинградский социально-педагогический колледж»</b>
+      <span id="quizTitle" style="font-weight:600"></span></div>
+    </div>
+
+    <h1 id="quizHeading">Дифференцированный зачёт</h1>
+    <p class="muted" id="quizDiscipline"></p>
+    <div class="meta" id="quizMeta" style="display:flex;gap:8px;flex-wrap:wrap;margin:18px 0"></div>
+    <p id="quizDescription"></p>
+
+    <label for="fio">Фамилия, имя, отчество</label>
+    <input id="fio" type="text" placeholder="Введите ФИО" autocomplete="off">
+
+    <label for="group">Группа</label>
+    <select id="group"><option value="">Выберите группу</option></select>
+
+    <div class="notice warn">
+      <b>Важно.</b> Во время теоретической части переключения окна фиксируются. Перед началом
+      закройте лишние программы. После завершения будет сформирован один итоговый файл —
+      его нужно передать преподавателю.
+    </div>
+    <div class="notice err hidden" id="introError"></div>
+
+    <div class="actions"><button id="start">Начать</button>
+      <a class="btn secondary" href="./">К списку зачётов</a></div>
+    <p class="muted small">Программа работает автономно в браузере. Сервер, интернет и Google Drive
+      для выполнения не нужны.</p>
+  </section>
+
+  <section class="panel hidden" id="exam">
+    <div class="brand" style="margin-bottom:14px">
+      <img src="assets/img/logo.jpg" alt="Логотип ЛСПК" style="width:52px;height:52px;object-fit:contain">
+      <div class="brand-text">ГАПОУ КК «Ленинградский социально-педагогический колледж»</div>
+    </div>
+    <div class="top">
+      <div><b id="progress">Вопрос 1 из 1</b><div class="muted small" id="studentInfo"></div></div>
+      <div class="timer" id="clock">00:00</div>
+    </div>
+    <div class="bar"><i id="fill"></i></div>
+    <div class="muted small" id="topic"></div>
+    <h2 id="question"></h2>
+    <div id="options"></div>
+    <div class="actions">
+      <button class="secondary" id="skip">Пропустить</button>
+      <button id="next" disabled>Ответить и далее</button>
+    </div>
+    <p class="muted small">Назад вернуться нельзя · Потери фокуса: <b id="losses">0</b> ·
+      Выходы из полного экрана: <b id="exits">0</b></p>
+  </section>
+
+  <section class="panel hidden" id="practice">
+    <div class="brand" style="margin-bottom:14px">
+      <img src="assets/img/logo.jpg" alt="Логотип ЛСПК" style="width:52px;height:52px;object-fit:contain">
+      <div class="brand-text">ГАПОУ КК «Ленинградский социально-педагогический колледж»</div>
+    </div>
+    <div class="top">
+      <div><h1>Практическая часть</h1><div class="muted" id="practiceWho"></div></div>
+      <div class="timer" id="practiceClock">00:00</div>
+    </div>
+    <div class="notice ok"><b>Контроль переключений отключён.</b> Теперь можно открывать системные
+      программы и выполнять практические задания.</div>
+    <div id="tasks"></div>
+    <label>Приложите скриншоты или дополнительные материалы (необязательно)</label>
+    <input id="files" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.pdf,.txt">
+    <p class="muted small">Все выбранные файлы будут встроены в итоговый отчёт. Прикладывайте только
+      необходимые скриншоты.</p>
+    <div id="reportStatus" class="notice warn hidden" role="status" aria-live="polite"></div>
+    <div class="actions"><button id="makeReport">Сформировать итоговый файл и скачать</button></div>
+  </section>
+
+  <section class="panel hidden" id="done">
+    <h1>Зачёт завершён</h1>
+    <div class="notice ok"><b>Итоговый файл сформирован.</b>
+      <p>Передайте его преподавателю по электронной почте, через мессенджер или на флеш-накопителе.</p></div>
+    <p id="finalInfo"></p>
+    <div class="actions">
+      <button id="again" class="secondary">Закрыть / новый студент</button>
+      <a class="btn secondary" href="./">К списку зачётов</a>
+    </div>
+  </section>
+
+  <section class="panel hidden" id="missing">
+    <h1>Зачёт не найден</h1>
+    <p class="muted">Работа с таким адресом не опубликована или удалена. Уточните ссылку у преподавателя.</p>
+    <div class="actions"><a class="btn" href="./">К списку зачётов</a></div>
+  </section>
+</main>
+
+<script src="assets/js/seed.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/quiz.js"></script>
+</body>
+</html>

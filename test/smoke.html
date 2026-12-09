@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><title>smoke</title></head>
+<body>
+<pre id="out"></pre>
+<script src="../assets/js/seed.js"></script>
+<script src="../assets/js/store.js"></script>
+<script>
+var out = [];
+function ok(name, cond) { out.push((cond ? "PASS " : "FAIL ") + name); }
+try {
+  ok("sha256 empty", Store.sha256("") === "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+  ok("sha256 abc", Store.sha256("abc") === "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  ok("sha256 cyrillic", Store.sha256("пароль").length === 64);
+  ok("seed loaded", (window.SEED_QUIZZES || []).length === 1);
+  var cat = Store.catalog();
+  ok("catalog >= 1", cat.length >= 1);
+  var opd = Store.getQuiz("opd02");
+  ok("opd02 found", !!opd);
+  ok("40 questions", opd.questions.length === 40);
+  ok("practice groups", Object.keys(opd.practice).length === 2 && opd.practice["И2А"].length === 5);
+  ok("default password", Store.checkPassword("lspk2026") === true);
+  ok("wrong password", Store.checkPassword("nope") === false);
+  Store.setPassword("secret-test-1");
+  ok("new password", Store.checkPassword("secret-test-1") === true);
+  ok("old password rejected", Store.checkPassword("lspk2026") === false);
+  Store.resetPassword();
+  ok("reset password", Store.checkPassword("lspk2026") === true);
+  ok("login", Store.login("lspk2026") === true && Store.authed() === true);
+  Store.logout();
+  ok("logout", Store.authed() === false);
+
+  var quiz = { id: "test-mdk01", code: "МДК.01", title: "Тест", groups: ["И2А"], published: false,
+    questions: [{ q: "Сколько будет 2+2?", type: "choice", options: ["4", "5"], answer: 0 }], practice: {} };
+  Store.saveQuiz(quiz);
+  ok("saved quiz in catalog", Store.catalog().some(function (x) { return x.id === "test-mdk01"; }));
+  ok("draft hidden from students", Store.published().every(function (x) { return x.id !== "test-mdk01"; }));
+  var got = Store.getQuiz("test-mdk01");
+  ok("saved quiz readable", !!got && got.questions.length === 1);
+  Store.removeQuiz("test-mdk01");
+  ok("removed", !Store.getQuiz("test-mdk01"));
+
+  var exp = Store.exportFile({ id: "demo", code: "ОПД.09", title: "Демо", questions: [], practice: {} });
+  ok("export path", exp.path === "data/quizzes/demo.json");
+  ok("export markdown", exp.markdown.indexOf("data/catalog.json") > 0 && exp.markdown.indexOf("git push") > 0);
+
+  Store.addResult({ at: new Date().toISOString(), quizId: "opd02", quizTitle: "ОПД.02",
+    student: "Иванов И.И.", group: "И2А", score: 33, total: 40, percent: 83, mark: 4,
+    losses: 1, exits: 0, evidenceComplete: true, files: 5 });
+  ok("results journal", Store.results().length === 1);
+  Store.clearResults();
+  ok("results cleared", Store.results().length === 0);
+
+  Store.load().then(function () {
+    out.push("PASS load() resolved, file quizzes: " + Store.catalog().length);
+    document.getElementById("out").textContent = out.join("\n");
+    document.title = out.some(function (l) { return l.indexOf("FAIL") === 0; }) ? "SMOKE-FAIL" : "SMOKE-OK";
+  });
+} catch (e) {
+  out.push("FAIL exception: " + (e && e.message));
+  document.getElementById("out").textContent = out.join("\n");
+  document.title = "SMOKE-FAIL";
+}
+</script>
+</body>
+</html>

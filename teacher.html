@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кабинет преподавателя · Портал зачётов ЛСПК</title>
+<link rel="icon" href="assets/img/logo.jpg">
+<link rel="stylesheet" href="assets/css/app.css">
+<script type="application/json" id="app-base" data-base="."></script>
+</head>
+<body>
+<div class="shell">
+
+  <header class="topbar">
+    <a class="brand" href="./">
+      <img src="assets/img/logo.jpg" alt="Логотип ЛСПК">
+      <span class="brand-text"><b>Кабинет преподавателя</b>Портал зачётов · ГАПОУ КК «ЛСПК»</span>
+    </a>
+    <nav class="topnav">
+      <a class="btn secondary" href="./">Студенческая страница</a>
+      <button class="btn secondary" id="logoutBtn" type="button">Выйти</button>
+    </nav>
+  </header>
+
+  <section class="card">
+    <div class="admin-head">
+      <div>
+        <h1 style="margin-bottom:6px">Управление зачётами</h1>
+        <p class="muted" style="margin:0">Добавляйте новые работы, редактируйте банк заданий и публикуйте
+          их для студентов. Изменения сохраняются в этом браузере; для общей публикации скачайте файлы
+          и загрузите в репозиторий.</p>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="newBtn" type="button">+ Новый зачёт</button>
+        <button class="btn ghost" id="importBtn" type="button">Импорт из JSON</button>
+        <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+      </div>
+    </div>
+
+    <div class="notice warn hidden" id="pwWarn">
+      Используется пароль по умолчанию. Откройте «Настройки» и задайте свой — иначе доступ к публикации
+      сможет получить любой, кто знает стандартный пароль.
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="list" type="button">Список зачётов</button>
+      <button class="tab" data-tab="results" type="button">Локальные отчёты</button>
+      <button class="tab" data-tab="settings" type="button">Настройки</button>
+      <button class="tab" data-tab="publish" type="button">Как опубликовать</button>
+    </div>
+
+    <!-- Список -->
+    <div id="tab-list">
+      <div class="admin-list" id="adminList"></div>
+    </div>
+
+    <!-- Локальные отчёты -->
+    <div id="tab-results" class="hidden">
+      <p class="muted small">Результаты зачётов, сданных на этом компьютере. Полный отчёт с ответами и
+        скриншотами студент передаёт файлом — именно он является официальным документом.</p>
+      <div class="btn-row" style="margin-bottom:14px">
+        <button class="btn ghost" id="exportResults" type="button">Скачать CSV</button>
+        <button class="btn danger" id="clearResults" type="button">Очистить журнал</button>
+      </div>
+      <div id="resultsBox"></div>
+    </div>
+
+    <!-- Настройки -->
+    <div id="tab-settings" class="hidden">
+      <h2>Пароль преподавателя</h2>
+      <p class="muted small">Пароль хранится только в этом браузере (в виде хэша), в репозиторий он не попадает.</p>
+      <div class="grid cols-2">
+        <div>
+          <label for="pw1">Новый пароль</label>
+          <input type="password" id="pw1" autocomplete="new-password" placeholder="Не короче 6 символов">
+          <label for="pw2">Повторите пароль</label>
+          <input type="password" id="pw2" autocomplete="new-password">
+          <div class="btn-row" style="margin-top:14px">
+            <button class="btn" id="savePw" type="button">Сохранить пароль</button>
+            <button class="btn danger" id="resetPw" type="button">Сбросить к стандартному</button>
+          </div>
+        </div>
+        <div>
+          <h3>Группы по умолчанию</h3>
+          <p class="muted small">Используются при создании нового зачёта.</p>
+          <label for="defGroups">Группы через запятую</label>
+          <input type="text" id="defGroups" value="И2А, И2Б">
+          <button class="btn ghost small" id="saveGroups" type="button" style="margin-top:12px">Сохранить</button>
+        </div>
+      </div>
+      <div class="notice info hidden" id="settingsMsg"></div>
+    </div>
+
+    <!-- Публикация -->
+    <div id="tab-publish" class="hidden">
+      <h2>Публикация зачёта в интернете</h2>
+      <p class="muted">Студенты видят зачёт сразу после публикации в списке на этом компьютере.
+        Чтобы зачёт был доступен со всех устройств, выложите файл в репозиторий GitHub —
+        портал обновится автоматически.</p>
+      <div class="grid cols-2">
+        <div>
+          <h3>Шаг 1. Скачать файлы</h3>
+          <p class="muted small">В списке зачётов нажмите «Опубликовать на GitHub» — скачается
+            <code>ИД.json</code> и инструкция с готовым фрагментом для <code>data/catalog.json</code>.</p>
+        </div>
+        <div>
+          <h3>Шаг 2. Загрузить в репозиторий</h3>
+          <div class="code">github.com/ВАШ-ЛОГИН/lspk-zachety → data/quizzes → «Add file → Upload files»
+или:
+git add data/quizzes/ID.json data/catalog.json
+git commit -m "feat: новый зачёт"
+git push origin main</div>
+        </div>
+      </div>
+      <div class="notice ok">После <code>git push</code> GitHub Pages обновит сайт в течение 1–2 минут.</div>
+    </div>
+  </section>
+
+  <!-- Редактор зачёта -->
+  <section class="card hidden" id="editor">
+    <div class="admin-head">
+      <h1 id="editorTitle" style="margin:0">Новый зачёт</h1>
+      <button class="btn secondary small" id="closeEditor" type="button">Закрыть без сохранения</button>
+    </div>
+
+    <div class="field-row">
+      <div><label for="fCode">Код (например ОПД.02)</label><input type="text" id="fCode" placeholder="ОПД.02"></div>
+      <div><label for="fTitle">Название для студентов</label><input type="text" id="fTitle" placeholder="Дифференцированный зачёт ОПД.02"></div>
+    </div>
+    <div class="field-row">
+      <div><label for="fDisc">Дисциплина / МДК</label><input type="text" id="fDisc" placeholder="Архитектура аппаратных средств"></div>
+      <div><label for="fKind">Тип работы</label>
+        <select id="fKind">
+          <option value="mixed">Теория + практика</option>
+          <option value="test">Только тест</option>
+          <option value="practice">Только практика</option>
+        </select>
+      </div>
+    </div>
+
+    <label for="fDesc">Описание для студентов</label>
+    <textarea id="fDesc" placeholder="Что входит в работу, сколько времени, что передавать преподавателю."></textarea>
+
+    <div class="field-row">
+      <div><label for="fGroups">Группы (через запятую)</label><input type="text" id="fGroups" value="И2А, И2Б"></div>
+      <div><label for="fTeacher">Преподаватель (если один)</label><input type="text" id="fTeacher" placeholder="Багрий Е.Н."></div>
+    </div>
+    <div class="field-row">
+      <div><label for="fTestMin">Время теории, мин</label><input type="number" id="fTestMin" value="35" min="1"></div>
+      <div><label for="fPrMin">Время практики, мин</label><input type="number" id="fPrMin" value="50" min="1"></div>
+      <div><label for="fPass">Порог «зачтено», %</label><input type="number" id="fPass" value="60" min="0" max="100"></div>
+    </div>
+
+    <div class="notice info">Преподаватель по группам — например «И2А — Тихомирова А.А.; И2Б — Багрий Е.Н.».
+      Для дифференцированного зачёта ПМ.06/УП.06 указывайте Багрия Е.Н.</div>
+    <label for="fTeacherByGroup">Преподаватель по группам</label>
+    <input type="text" id="fTeacherByGroup" placeholder="И2А — Тихомирова А.А.; И2Б — Багрий Е.Н.">
+
+    <div style="margin-top:26px">
+      <h2>Теоретическая часть</h2>
+      <p class="muted small">Вопросы выдаются в случайном порядке. Для свободной отметьте «Ввод ответа»
+        и перечислите допустимые варианты через запятую.</p>
+      <div id="qList"></div>
+      <div class="btn-row" style="margin:14px 0">
+        <button class="btn ghost" id="addChoice" type="button">+ Вопрос с выбором</button>
+        <button class="btn ghost" id="addInput" type="button">+ Вопрос с вводом ответа</button>
+        <button class="btn ghost" id="importQuestions" type="button">Импорт вопросов из JSON</button>
+        <input type="file" id="importQuestionsFile" accept="application/json,.json" class="hidden">
+      </div>
+    </div>
+
+    <div style="margin-top:26px">
+      <h2>Практическая часть</h2>
+      <p class="muted small">Задания по группам (вариант = группа). Пустой список — практическая часть не выдаётся.</p>
+      <div id="prTabs" class="tabs"></div>
+      <div id="prList"></div>
+      <div class="btn-row">
+        <button class="btn ghost" id="addTask" type="button">+ Задание</button>
+        <button class="btn ghost" id="copyTasks" type="button">Скопировать задания из другой группы</button>
+        <select id="copyFrom" class="hidden" style="max-width:180px"></select>
+      </div>
+    </div>
+
+    <div class="notice err hidden" id="editorError"></div>
+    <div class="btn-row" style="margin-top:24px;border-top:1px solid var(--line);padding-top:20px">
+      <button class="btn" id="saveDraft" type="button">Сохранить (видно только мне)</button>
+      <button class="btn" id="savePublish" type="button">Сохранить и опубликовать для студентов</button>
+      <button class="btn ghost" id="saveExport" type="button">Сохранить и скачать файлы для GitHub</button>
+    </div>
+  </section>
+
+  <footer class="muted small" style="padding:22px 6px">
+    Кабинет преподавателя · изменения хранятся локально, для всеобщего доступа выложите файлы в GitHub
+  </footer>
+</div>
+
+<script src="assets/js/seed.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/teacher.js"></script>
+</body>
+</html>

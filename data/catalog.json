@@ -1,0 +1,14 @@
+{
+  "updated": "2026-12-10",
+  "quizzes": [
+    {
+      "id": "opd02",
+      "code": "ОПД.02",
+      "title": "Дифференцированный зачёт ОПД.02",
+      "discipline": "Архитектура аппаратных средств",
+      "file": "data/quizzes/opd02.json",
+      "embedded": true,
+      "published": true
+    }
+  ]
+}

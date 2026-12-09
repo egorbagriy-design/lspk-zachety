@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Портал зачётов · ГАПОУ КК «ЛСПК»</title>
+<meta name="description" content="Дифференцированные зачёты и проверочные работы Ленинградского социально-педагогического колледжа.">
+<link rel="icon" href="assets/img/logo.jpg">
+<link rel="stylesheet" href="assets/css/app.css">
+<script type="application/json" id="app-base" data-base="."></script>
+</head>
+<body>
+<div class="shell">
+
+  <header class="topbar">
+    <a class="brand" href="./">
+      <img src="assets/img/logo.jpg" alt="Логотип ЛСПК">
+      <span class="brand-text"><b>Портал зачётов</b>ГАПОУ КК «Ленинградский социально-педагогический колледж»</span>
+    </a>
+    <nav class="topnav">
+      <a class="btn secondary" href="#quizzes" data-scroll="#quizzes">Зачёты для студентов</a>
+      <button class="btn" id="teacherBtn" type="button">Кабинет преподавателя</button>
+    </nav>
+  </header>
+
+  <section class="card hero">
+    <div class="hero-brand">
+      <img src="assets/img/logo.jpg" alt="Логотип ЛСПК">
+      <div>ГАПОУ КК «Ленинградский социально-педагогический колледж»<br>Отделение информационных специальностей</div>
+    </div>
+    <h1>Дифференцированные зачёты и проверочные работы</h1>
+    <p>Выберите зачёт из списка, введите фамилию и группу — программа сама выдаст варианты,
+       ограничит время и сформирует итоговый файл для преподавателя. Работает автономно в браузере,
+       без сервера и интернета.</p>
+    <div class="btn-row" style="margin-top:20px">
+      <a class="btn secondary" href="#how" data-scroll="#how">Как проходит зачёт</a>
+      <a class="btn secondary" href="#quizzes" data-scroll="#quizzes">Перейти к зачётам</a>
+    </div>
+  </section>
+
+  <section class="card" id="quizzes">
+    <h2>Доступные зачёты</h2>
+    <p class="muted">Список обновляет преподаватель. Неопубликованные работы студентам не показываются.</p>
+    <div class="grid cols-3" id="quizList"></div>
+    <div class="notice info hidden" id="quizEmpty">
+      Пока опубликовано только одно задание. Новые зачёты добавляет преподаватель в кабинете.
+    </div>
+  </section>
+
+  <section class="card" id="how">
+    <h2>Как проходит зачёт</h2>
+    <div class="grid cols-3">
+      <div>
+        <h3>1. Регистрация</h3>
+        <p class="muted small">Фамилия, имя, отчество и группа. От одного устройства — одна попытка:
+        после завершения нужна новая вкладка и разрешение преподавателя.</p>
+      </div>
+      <div>
+        <h3>2. Теория</h3>
+        <p class="muted small">Вопросы перемешиваются, ответы изменить нельзя. Таймер и фиксация
+        переключений между окнами включены.</p>
+      </div>
+      <div>
+        <h3>3. Практика</h3>
+        <p class="muted small">Открываете системные программы, выполняете задания варианта и
+        прикладываете скриншоты. В конце — итоговый файл для преподавателя.</p>
+      </div>
+    </div>
+    <div class="notice warn">
+      <b>Важно.</b> Не закрывайте вкладку до формирования итогового файла и не меняйте группу
+      после начала работы. Файл передайте преподавателю на флеш-накопителе или по электронной почте.
+    </div>
+  </section>
+
+  <footer class="muted small" style="padding:22px 6px">
+    Портал зачётов ЛСПК · статические страницы GitHub Pages · данные зачётов хранятся в файлах репозитория
+  </footer>
+</div>
+
+<!-- Модальное окно входа -->
+<div class="modal-backdrop hidden" id="loginModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <h2 id="loginTitle">Вход для преподавателя</h2>
+    <p class="muted small">Пароль задаётся на этом компьютере. При первом входе используйте пароль,
+       выданный администратором портала.</p>
+    <label for="pw">Пароль</label>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="Введите пароль">
+    <div class="notice err hidden" id="loginError"></div>
+    <div class="btn-row" style="margin-top:18px">
+      <button class="btn" id="loginOk" type="button">Войти</button>
+      <button class="btn secondary" id="loginCancel" type="button">Отмена</button>
+    </div>
+    <p class="muted small" style="margin-top:14px">Пароль по умолчанию при первом запуске —
+       <code>lspk2026</code>. После входа обязательно смените его в разделе «Настройки».</p>
+  </div>
+</div>
+
+<script src="assets/js/seed.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/home.js"></script>
+</body>
+</html>

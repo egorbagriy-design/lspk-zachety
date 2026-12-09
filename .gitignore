@@ -1,0 +1,6 @@
+build/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+assets/js/seed.js.bak

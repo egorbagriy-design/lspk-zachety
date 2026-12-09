@@ -1,0 +1,62 @@
+name: Публикация на GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Сборка каталога зачётов
+        run: python tools/build_seed.py
+
+      - name: Проверка структуры
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          required = ["index.html", "quiz.html", "teacher.html",
+                      "assets/js/seed.js", "assets/js/store.js",
+                      "assets/js/quiz.js", "assets/js/teacher.js",
+                      "assets/css/app.css", "data/catalog.json"]
+          missing = [p for p in required if not pathlib.Path(p).is_file()]
+          if missing:
+              raise SystemExit("Нет файлов: " + ", ".join(missing))
+          catalog = json.loads(pathlib.Path("data/catalog.json").read_text(encoding="utf-8"))
+          items = catalog if isinstance(catalog, list) else catalog.get("quizzes", [])
+          for item in items:
+              if not pathlib.Path(item["file"]).is_file():
+                  raise SystemExit("В каталоге ссылка на несуществующий файл: " + item["file"])
+          seed = pathlib.Path("assets/js/seed.js").read_text(encoding="utf-8")
+          print("Каталог:", len(items), "зачётов; seed.js:", len(seed), "байт")
+          PY
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
