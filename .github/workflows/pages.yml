@@ -27,6 +27,9 @@ jobs:
       - name: Сборка каталога зачётов
         run: python tools/build_seed.py
 
+      - name: Проверка, что пароль нигде не опубликован
+        run: python tools/check_secrets.py
+
       - name: Проверка структуры
         run: |
           python - <<'PY'

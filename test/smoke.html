@@ -4,6 +4,7 @@
 <body>
 <pre id="out"></pre>
 <script src="../assets/js/seed.js"></script>
+<script src="../data/access.js"></script>
 <script src="../assets/js/store.js"></script>
 <script>
 var out = [];
@@ -19,16 +20,34 @@ try {
   ok("opd02 found", !!opd);
   ok("40 questions", opd.questions.length === 40);
   ok("practice groups", Object.keys(opd.practice).length === 2 && opd.practice["И2А"].length === 5);
-  ok("default password", Store.checkPassword("lspk2026") === true);
-  ok("wrong password", Store.checkPassword("nope") === false);
-  Store.setPassword("secret-test-1");
-  ok("new password", Store.checkPassword("secret-test-1") === true);
-  ok("old password rejected", Store.checkPassword("lspk2026") === false);
+
+  /* Пароль: в коде сайта нет ни самого пароля, ни обратимой формы. */
+  var vector = { password: "проверочный пароль 123",
+    salt: "0123456789abcdef0123456789abcdef", iterations: 120,
+    hash: "c5df5089bec742019d9ac3cdee8cd4c7f1b0001cbe4c979bcb6078e4b4232cfd" };
+  ok("derive: контрольный вектор", Store.verify(vector.password, vector) === true);
+  ok("derive: неверный пароль отклонён", Store.verify("другой пароль", vector) === false);
+  ok("access.js загружен", !!window.QUIZ_ACCESS && !!window.QUIZ_ACCESS.hash);
+  ok("хэш не содержит пароль",
+     JSON.stringify(window.QUIZ_ACCESS).indexOf("password") < 0 &&
+     Object.keys(window.QUIZ_ACCESS).sort().join(",") === "hash,iterations,salt");
+  ok("соль и итерации на месте",
+     window.QUIZ_ACCESS.salt.length === 32 && window.QUIZ_ACCESS.iterations >= 1000);
+  ok("случайный пароль отклонён", Store.checkPassword("вообще-не-тот-пароль") === false);
+  ok("свой верификатор принимается",
+     Store.setPassword("секретный-пароль-9") === true &&
+     Store.checkPassword("секретный-пароль-9") === true);
+  ok("чужой пароль отклонён", Store.checkPassword("вообще-не-тот-пароль") === false);
+  ok("после установки не «выданный»", Store.isDefaultPassword() === false);
   Store.resetPassword();
-  ok("reset password", Store.checkPassword("lspk2026") === true);
-  ok("login", Store.login("lspk2026") === true && Store.authed() === true);
+  ok("сброс к выданному", Store.isDefaultPassword() === true && Store.passwordConfigured() === true);
+  ok("login с выданным паролем",
+     Store.login(window.TEST_PASSWORD || "") === (window.TEST_PASSWORD ? true : false));
   Store.logout();
   ok("logout", Store.authed() === false);
+  if (window.TEST_PASSWORD) {
+    ok("выданный пароль проходит", Store.checkPassword(window.TEST_PASSWORD) === true);
+  }
 
   var quiz = { id: "test-mdk01", code: "МДК.01", title: "Тест", groups: ["И2А"], published: false,
     questions: [{ q: "Сколько будет 2+2?", type: "choice", options: ["4", "5"], answer: 0 }], practice: {} };

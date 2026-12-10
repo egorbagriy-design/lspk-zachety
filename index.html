@@ -81,8 +81,8 @@
 <div class="modal-backdrop hidden" id="loginModal">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
     <h2 id="loginTitle">Вход для преподавателя</h2>
-    <p class="muted small">Пароль задаётся на этом компьютере. При первом входе используйте пароль,
-       выданный администратором портала.</p>
+    <p class="muted small">Пароль выдаёт владелец портала. После входа смените его
+       в разделе «Настройки» — новый пароль сохранится только в этом браузере.</p>
     <label for="pw">Пароль</label>
     <input type="password" id="pw" autocomplete="current-password" placeholder="Введите пароль">
     <div class="notice err hidden" id="loginError"></div>
@@ -90,11 +90,13 @@
       <button class="btn" id="loginOk" type="button">Войти</button>
       <button class="btn secondary" id="loginCancel" type="button">Отмена</button>
     </div>
-    <p class="muted small" style="margin-top:14px">Пароль по умолчанию при первом запуске —
-       <code>lspk2026</code>. После входа обязательно смените его в разделе «Настройки».</p>
+    <p class="muted small" style="margin-top:14px">Пароль нигде на сайте не публикуется.
+       Если вы его потеряли — владелец портала может назначить новый
+       (<code>py tools/set_access.py</code>) и передать его лично.</p>
   </div>
 </div>
 
+<script src="data/access.js"></script>
 <script src="assets/js/seed.js"></script>
 <script src="assets/js/store.js"></script>
 <script src="assets/js/home.js"></script>

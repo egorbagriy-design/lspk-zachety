@@ -38,8 +38,8 @@
     </div>
 
     <div class="notice warn hidden" id="pwWarn">
-      Используется пароль по умолчанию. Откройте «Настройки» и задайте свой — иначе доступ к публикации
-      сможет получить любой, кто знает стандартный пароль.
+      Действует пароль, выданный владельцем портала. Откройте «Настройки» и задайте свой —
+      тогда доступ к публикации будет только у вас.
     </div>
 
     <div class="tabs">
@@ -77,7 +77,7 @@
           <input type="password" id="pw2" autocomplete="new-password">
           <div class="btn-row" style="margin-top:14px">
             <button class="btn" id="savePw" type="button">Сохранить пароль</button>
-            <button class="btn danger" id="resetPw" type="button">Сбросить к стандартному</button>
+            <button class="btn danger" id="resetPw" type="button">Вернуть выданный пароль</button>
           </div>
         </div>
         <div>
@@ -194,6 +194,7 @@ git push origin main</div>
   </footer>
 </div>
 
+<script src="data/access.js"></script>
 <script src="assets/js/seed.js"></script>
 <script src="assets/js/store.js"></script>
 <script src="assets/js/teacher.js"></script>

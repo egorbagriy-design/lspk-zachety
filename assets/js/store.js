@@ -71,6 +71,41 @@
   }
   function rotr(x, n) { return ((x >>> n) | (x << (32 - n))) >>> 0; }
 
+  /* Растяжение пароля: солью и итерациями, чтобы по открытому коду сайта
+     пароль нельзя было ни прочитать, ни быстро подобрать. */
+  var PW_ITERATIONS = 3000;
+
+  function randomHex(bytes) {
+    var buf = new Uint8Array(bytes);
+    (global.crypto || global.msCrypto).getRandomValues(buf);
+    var out = "";
+    for (var i = 0; i < buf.length; i++) out += ("0" + buf[i].toString(16)).slice(-2);
+    return out;
+  }
+
+  function derive(password, salt, iterations) {
+    var digest = sha256(salt + "|" + password);
+    for (var i = 1; i < iterations; i++) {
+      digest = sha256(digest + "|" + salt + "|" + i);
+    }
+    return digest;
+  }
+
+  function buildVerifier(password) {
+    var salt = randomHex(16);
+    return { salt: salt, iterations: PW_ITERATIONS, hash: derive(password, salt, PW_ITERATIONS) };
+  }
+
+  function verify(password, verifier) {
+    if (!verifier || !verifier.salt || !verifier.hash) return false;
+    var rounds = verifier.iterations || PW_ITERATIONS;
+    var digest = derive(password, verifier.salt, rounds);
+    // сравнение без раннего выхода, чтобы не измерять время подбора
+    var a = digest, b = verifier.hash, diff = a.length !== b.length ? 1 : 0;
+    for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
   /* ---------- localStorage ---------- */
   function read(key, fallback) {
     try {
@@ -212,23 +247,42 @@
     return id;
   }
 
-  /* ---------- вход преподавателя ---------- */
-  var DEFAULT_HASH = sha256("lspk2026");
+  /* ---------- вход преподавателя ----------
+     Сам нигде не хранится и нигде не показывается. В открытом коде сайта лежит
+     только верификатор (случайная соль + число итераций + хэш), восстановить
+     из него пароль нельзя. Свой верификатор после смены пароля — в localStorage. */
 
-  function secretHash() {
-    return read(LS.secret, DEFAULT_HASH);
+  function baseVerifier() {
+    var fromFile = global.QUIZ_ACCESS;
+    if (fromFile && fromFile.salt && fromFile.hash) return fromFile;
+    return null;
   }
+
+  function secretVerifier() {
+    return read(LS.secret, null) || baseVerifier();
+  }
+
   function isDefaultPassword() {
-    return secretHash() === DEFAULT_HASH;
+    return read(LS.secret, null) === null;
   }
+
   function setPassword(plain) {
-    write(LS.secret, sha256(plain));
+    return write(LS.secret, buildVerifier(plain));
   }
+
   function checkPassword(plain) {
-    return sha256(plain) === secretHash();
+    var verifier = secretVerifier();
+    if (!verifier) return false;
+    return verify(plain, verifier);
   }
+
+  /* Возврат к паролю из data/access.js (его знает только владелец репозитория). */
   function resetPassword() {
     drop(LS.secret);
+  }
+
+  function passwordConfigured() {
+    return !!secretVerifier();
   }
 
   function login(plain) {
@@ -335,6 +389,9 @@
     setPassword: setPassword,
     resetPassword: resetPassword,
     isDefaultPassword: isDefaultPassword,
+    passwordConfigured: passwordConfigured,
+    buildVerifier: buildVerifier,
+    verify: verify,
     addResult: addResult,
     results: results,
     clearResults: clearResults,

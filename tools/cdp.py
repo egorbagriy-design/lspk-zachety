@@ -243,13 +243,39 @@ def base_url() -> str:
     return f"http://127.0.0.1:{HTTP_PORT}/"
 
 
+def read_password() -> str:
+    """Пароль преподавателя берётся из приватного файла build/, а не из кода сайта."""
+    creds = ROOT / "build" / "admin-credentials.txt"
+    if not creds.is_file():
+        return ""
+    for line in creds.read_text(encoding="utf-8").splitlines():
+        if line.startswith("Пароль:"):
+            return line.split(":", 1)[1].strip()
+    return ""
+
+
+def inject_password(tab: Tab, password: str) -> None:
+    """Задаёт window.TEST_PASSWORD до загрузки скриптов страницы."""
+    if not password:
+        return
+    tab.call("Page.enable")
+    tab.call("Page.addScriptToEvaluateOnNewDocument", {
+        "source": "window.TEST_PASSWORD = " + json.dumps(password) + ";"})
+
+
 def cmd_check(server: Server) -> int:
     """Юнит-проверки хранилища в браузере; сквозной сценарий — в e2e.py."""
     code = 0
+    password = read_password()
+    if password:
+        print(f"Пароль для проверок загружен из build/admin-credentials.txt ({len(password)} симв.)")
+    else:
+        print("ВНИМАНИЕ: build/admin-credentials.txt нет — проверки выданного пароля пропущены")
     for page in ("test/smoke.html",):
         tab = Tab("about:blank")
         try:
             tab.call("Runtime.enable")
+            inject_password(tab, password)
             tab.goto(base_url() + page, settle=1.0)
             text = tab.evaluate(
                 "(function(){var el=document.getElementById('out');"
@@ -272,6 +298,7 @@ def cmd_check(server: Server) -> int:
 
 def cmd_shots(server: Server) -> int:
     out_dir = ROOT / "build" / "shots"
+    password = read_password()
     for page in ("index.html", "quiz.html?id=opd02", "teacher.html"):
         tab = Tab("about:blank")
         try:
@@ -279,7 +306,7 @@ def cmd_shots(server: Server) -> int:
             if page == "teacher.html":
                 auth = Tab("about:blank")
                 auth.goto(base_url() + "index.html", settle=1.0)
-                auth.evaluate("Store.login('lspk2026'); true")
+                auth.evaluate("Store.login(%r); true" % password)
                 auth.close()
             tab.goto(base_url() + page, settle=1.6)
             name = page.split("?")[0].replace("/", "_").replace(".html", "")

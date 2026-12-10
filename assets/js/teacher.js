@@ -552,11 +552,19 @@
   };
 
   $("resetPw").onclick = function () {
-    if (confirm("Сбросить пароль к стандартному (lspk2026)? Доступ к публикации получит любой, кто знает этот пароль.")) {
+    if (!Store.passwordConfigured()) {
+      var miss = $("settingsMsg");
+      miss.className = "notice err";
+      miss.textContent = "Пароль не настроен: владелец портала должен назначить его "
+        + "командой py tools/set_access.py и выложить файл data/access.js.";
+      return;
+    }
+    if (confirm("Вернуть пароль, который выдал владелец портала? Локальный пароль будет удалён.")) {
       Store.resetPassword();
       var msg = $("settingsMsg");
       msg.className = "notice warn";
-      msg.textContent = "Пароль сброшен к стандартному. Немедленно задайте новый.";
+      msg.textContent = "Действует выданный пароль. Если вы его не знаете — запросите новый "
+        + "у владельца портала.";
       checkDefault();
     }
   };

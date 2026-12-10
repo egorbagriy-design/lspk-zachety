@@ -12,8 +12,9 @@ from __future__ import annotations
 import sys
 import time
 
-from cdp import Server, Tab, base_url
+from cdp import Server, Tab, base_url, read_password
 
+PASSWORD = read_password()
 results: list[tuple[bool, str]] = []
 
 
@@ -131,7 +132,7 @@ def teacher_flow(server: Server) -> None:
            not text(tab, "document.getElementById('loginError').classList.contains('hidden')"))
         ok("препод: студенту показан 1 зачёт",
            text(tab, "document.querySelectorAll('#quizList .quiz-card').length") == 1)
-        value(tab, "#pw", "lspk2026")
+        value(tab, "#pw", PASSWORD)
         click(tab, "#loginOk")
         settle(tab, 1.5)
         ok("препод: вход выполнен", "teacher.html" in tab.evaluate("location.href"))
