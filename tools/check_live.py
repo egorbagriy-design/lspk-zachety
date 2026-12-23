@@ -4,10 +4,11 @@ import re
 import time
 import urllib.request
 
-from cdp import Server, Tab, read_password, base_url
+from cdp import Server, Tab, read_password, read_exam_password, base_url
 
 SITE = "https://egorbagriy-design.github.io/lspk-zachety/"
 PASSWORD = read_password()
+EXAM_PASSWORD = read_exam_password()
 results = []
 
 
@@ -62,6 +63,46 @@ try:
             ok("в кабинете нет текущего пароля", PASSWORD not in tab.evaluate("document.body.innerText"))
     finally:
         tab.close()
+
+    # оболочка экзаменов ПМ.06
+    if EXAM_PASSWORD:
+        exam_html = get("exam.html")
+        exam_js = get("assets/js/exam.js")
+        ok("exam.html: пароль экзаменов не опубликован", EXAM_PASSWORD not in exam_html)
+        ok("exam.js: пароль экзаменов не опубликован", EXAM_PASSWORD not in exam_js)
+        blob = urllib.request.urlopen(
+            urllib.request.Request(SITE + "data/exams/mdk06-01-02.bin", headers={"User-Agent": "ci"}),
+            timeout=30).read()
+        ok("экзамен отдаётся только шифртекстом", b"<html" not in blob[:200].lower())
+
+        gate = Tab("about:blank")
+        try:
+            gate.call("Runtime.enable")
+            gate.goto(SITE + "exam.html", settle=4.0)
+            ok("оболочка экзаменов: показаны оба экзамена",
+               gate.evaluate("document.querySelectorAll('#examList .exam-card').length") == 2)
+            ok("оболочка экзаменов: заголовок ПМ.06",
+               "ПМ.06" in (gate.evaluate("document.querySelector('.hero h1').textContent") or ""))
+            gate.evaluate("document.querySelectorAll('#examList button')[0].click();true")
+            gate.evaluate("document.getElementById('password').value='неверный';"
+                          "document.getElementById('loginForm')"
+                          ".dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));true")
+            time.sleep(6)
+            ok("оболочка экзаменов: неверный пароль отклонён",
+               "Неверный пароль" in (gate.evaluate("document.getElementById('gateError').textContent") or ""))
+            gate.evaluate("document.getElementById('password').value=%r;"
+                          "document.getElementById('loginForm')"
+                          ".dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));true" % EXAM_PASSWORD)
+            time.sleep(12)
+            ok("оболочка экзаменов: вход по паролю открывает экзамен",
+               not gate.evaluate("document.getElementById('examFrame').classList.contains('hidden')"))
+            ok("оболочка экзаменов: материалы загружены", bool(gate.evaluate(
+                "(function(){var f=document.getElementById('examFrame');"
+                "try{return f.contentDocument.title}catch(e){return null}})()")))
+        finally:
+            gate.close()
+    else:
+        print("ВНИМАНИЕ: build/exam-credentials.txt нет — оболочка экзаменов не проверяется")
 finally:
     server.close()
 
