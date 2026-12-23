@@ -16,11 +16,23 @@ def ok(name, cond):
     results.append((bool(cond), name))
 
 
+def fetch(path: str) -> bytes:
+    """GitHub Pages иногда рвёт соединение — повторяем запрос."""
+    last = None
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(SITE + path,
+                                                               headers={"User-Agent": "ci"}),
+                                        timeout=30) as resp:
+                return resp.read()
+        except OSError as exc:
+            last = exc
+            time.sleep(2 + attempt * 2)
+    raise SystemExit(f"не удалось скачать {path}: {last}")
+
+
 def get(path: str) -> str:
-    with urllib.request.urlopen(urllib.request.Request(SITE + path,
-                                                       headers={"User-Agent": "ci"}),
-                                timeout=30) as resp:
-        return resp.read().decode("utf-8", "replace")
+    return fetch(path).decode("utf-8", "replace")
 
 
 server = Server()
@@ -81,9 +93,7 @@ try:
         ok("data/exams.json: у каждого экзамена своя соль",
            all(salts) and len(set(salts)) == len(salts))
         for item in catalog["exams"]:
-            blob = urllib.request.urlopen(
-                urllib.request.Request(SITE + item["file"], headers={"User-Agent": "ci"}),
-                timeout=30).read()
+            blob = fetch(item["file"])
             ok(f"{item['id']}: отдаётся только шифртекст", b"<html" not in blob[:200].lower())
 
         first = EXAM_PASSWORDS.get("mdk06-01-02", "")
@@ -97,7 +107,11 @@ try:
         gate = Tab("about:blank")
         try:
             gate.call("Runtime.enable")
-            gate.goto(SITE + "exam.html", settle=4.0)
+            gate.goto(SITE + "exam.html", settle=6.0)
+            for _ in range(20):
+                if gate.evaluate("document.querySelectorAll('#examList .exam-card').length") == 2:
+                    break
+                time.sleep(0.5)
             ok("оболочка экзаменов: показаны оба экзамена",
                gate.evaluate("document.querySelectorAll('#examList .exam-card').length") == 2)
             ok("оболочка экзаменов: заголовок ПМ.06",
