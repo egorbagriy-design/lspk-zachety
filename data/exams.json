@@ -1,0 +1,31 @@
+{
+  "module": "ПМ.06",
+  "kdf": {
+    "name": "PBKDF2",
+    "hash": "SHA-256",
+    "iterations": 210000
+  },
+  "salt": "52c07be6c1b0c02f8df280e0d8297f7a",
+  "exams": [
+    {
+      "id": "mdk06-01-02",
+      "title": "Экзамен № 1 · МДК 06.01–06.02",
+      "number": "1",
+      "module": "МДК 06.01–06.02",
+      "subtitle": "Внедрение ИС · сопровождение и поддержка",
+      "minutes": 90,
+      "tasks": 60,
+      "file": "data/exams/mdk06-01-02.bin"
+    },
+    {
+      "id": "mdk06-03-04",
+      "title": "Экзамен № 2 · МДК 06.03–06.04",
+      "number": "2",
+      "module": "МДК 06.03–06.04",
+      "subtitle": "Устройство ИС · интеллектуальные системы",
+      "minutes": 90,
+      "tasks": 60,
+      "file": "data/exams/mdk06-03-04.bin"
+    }
+  ]
+}

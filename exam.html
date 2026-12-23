@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Экзамен по модулю ПМ.06 · ГАПОУ КК «ЛСПК»</title>
+<meta name="description" content="Комплексный экзамен по профессиональному модулю ПМ.06. Вход по паролю, который сообщает преподаватель.">
+<link rel="icon" href="assets/img/logo.jpg">
+<link rel="stylesheet" href="assets/css/app.css">
+<style>
+.exam-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;
+  display:flex;flex-direction:column;gap:10px}
+.exam-card h3{margin:0;font-size:19px}
+.exam-card .badges{display:flex;gap:8px;flex-wrap:wrap}
+.exam-frame{width:100%;height:calc(100vh - 120px);min-height:620px;border:0;border-radius:16px;
+  background:#fff;box-shadow:var(--shadow)}
+.exit-bar{display:flex;justify-content:flex-end;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="topbar">
+    <a class="brand" href="./">
+      <img src="assets/img/logo.jpg" alt="Логотип ЛСПК">
+      <span class="brand-text"><b>Экзамен по модулю ПМ.06</b>ГАПОУ КК «Ленинградский социально-педагогический колледж»</span>
+    </a>
+    <nav class="topnav">
+      <a class="btn secondary" href="./">Портал зачётов</a>
+    </nav>
+  </header>
+
+  <section class="card hero">
+    <div class="hero-brand">
+      <img src="assets/img/logo.jpg" alt="Логотип ЛСПК">
+      <div>ГАПОУ КК «Ленинградский социально-педагогический колледж»<br>Отделение информационных специальностей</div>
+    </div>
+    <h1>Экзамен по модулю ПМ.06</h1>
+    <p>Комплексный экзамен по профессиональному модулю ПМ.06 «Работа с базами данных и
+       информационными системами». Доступ к экзаменационным файлам открыт только по паролю:
+       пароль сообщает преподаватель. Файлы экзаменов хранятся на сервере в зашифрованном виде,
+       без пароля их содержимое получить нельзя.</p>
+    <div class="notice" style="background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff">
+      <b>Перед началом.</b> Убедитесь, что у вас есть время на 90 минут, стабильное окно браузера
+      и не закрыта возможность печати: по завершении экзамена студент формирует PDF-отчёт для
+      преподавателя.
+    </div>
+  </section>
+
+  <section class="card" id="cards">
+    <h2>Выберите экзамен</h2>
+    <p class="muted">Оба экзамена входят в комплексную аттестацию по ПМ.06. Открывается один экзамен
+       за подход: после завершения требуется подтверждение преподавателя.</p>
+    <p class="muted" id="loading">Загрузка списка экзаменов…</p>
+    <div class="grid cols-2" id="examList"></div>
+  </section>
+
+  <section class="card" id="workspace">
+    <div class="exit-bar">
+      <button class="btn secondary small" id="exitBtn" type="button">Выйти из экзамена</button>
+    </div>
+    <!-- allow="fullscreen": без этого права экзамен не может включиться в полноэкранный режим -->
+    <iframe class="exam-frame hidden" id="examFrame" title="Экзаменационные материалы"
+            allow="fullscreen; autoplay"
+            sandbox="allow-scripts allow-modals allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-same-origin"></iframe>
+  </section>
+
+  <section class="card">
+    <h2>Правила прохождения</h2>
+    <div class="grid cols-3">
+      <div>
+        <h3>1. Вход по паролю</h3>
+        <p class="muted small">Пароль выдаёт преподаватель лично перед началом экзамена. Он действует
+        на оба экзамена модуля и не публикуется на сайте.</p>
+      </div>
+      <div>
+        <h3>2. Работа в экзамене</h3>
+        <p class="muted small">30 тестовых заданий и 30 практических, 90 минут, таймер и журнал
+        переключений между окнами. Ответы фиксируются автоматически.</p>
+      </div>
+      <div>
+        <h3>3. Сдача результата</h3>
+        <p class="muted small">В конце сформируйте PDF-отчёт и JSON-файл ответов и передайте их
+        преподавателю в установленном порядке.</p>
+      </div>
+    </div>
+    <div class="notice warn">
+      <b>Важно.</b> Не закрывайте вкладку до формирования отчёта. Не сообщайте пароль одногруппникам —
+      после экзамена пароль меняется.
+    </div>
+  </section>
+
+  <footer class="muted small" style="padding:22px 6px">
+    Экзамен по модулю ПМ.06 · статические страницы GitHub Pages · материалы экзаменов передаются
+    браузеру только после верного ввода пароля
+  </footer>
+</div>
+
+<!-- Модальное окно ввода пароля -->
+<div class="modal-backdrop hidden" id="gate">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="gateExamTitle">
+    <h2 id="gateExamTitle">Экзамен по модулю ПМ.06</h2>
+    <p class="muted small" id="gateHint">Вход только по паролю: пароль сообщает преподаватель.</p>
+    <p class="muted small">Введите пароль, который сообщает преподаватель. Пароль не сохраняется
+       на сайте и не передаётся третьим лицам.</p>
+    <form id="loginForm" novalidate>
+      <label for="password">Пароль</label>
+      <input type="password" id="password" autocomplete="current-password" placeholder="Введите пароль">
+      <div class="notice err hidden" id="gateError"></div>
+      <div class="btn-row" style="margin-top:18px">
+        <button class="btn" id="loginOk" type="submit">Войти в экзамен</button>
+        <button class="btn secondary" id="gateCancel" type="button">Отмена</button>
+      </div>
+    </form>
+    <p class="muted small" style="margin-top:14px">
+      Забыли пароль или он не подходит — обратитесь к преподавателю. Новый пароль назначает
+      владелец репозитория (<code>py tools/build_exams.py --password "новый"</code>).
+    </p>
+  </div>
+</div>
+
+<script src="assets/js/exam.js"></script>
+</body>
+</html>

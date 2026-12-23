@@ -30,14 +30,33 @@ jobs:
       - name: Проверка, что пароль нигде не опубликован
         run: python tools/check_secrets.py
 
+      - name: Проверка зашифрованных экзаменов ПМ.06
+        run: |
+          python - <<'PY'
+          import json, pathlib
+          catalog = json.loads(pathlib.Path("data/exams.json").read_text(encoding="utf-8"))
+          if catalog["module"] != "ПМ.06":
+              raise SystemExit("Неожиданный модуль в data/exams.json")
+          for exam in catalog["exams"]:
+              path = pathlib.Path(exam["file"])
+              if not path.is_file():
+                  raise SystemExit("Нет зашифрованного экзамена: " + exam["file"])
+              head = path.read_bytes()[:200].lower()
+              if b"<html" in head or b"<!doctype" in head:
+                  raise SystemExit("Экзамен не зашифрован: " + exam["file"])
+              if not exam.get("tasks"):
+                  raise SystemExit("Не определено число заданий: " + exam["id"])
+          print("Экзаменов ПМ.06:", len(catalog["exams"]))
+          PY
+
       - name: Проверка структуры
         run: |
           python - <<'PY'
           import json, pathlib
-          required = ["index.html", "quiz.html", "teacher.html",
+          required = ["index.html", "quiz.html", "teacher.html", "exam.html",
                       "assets/js/seed.js", "assets/js/store.js",
-                      "assets/js/quiz.js", "assets/js/teacher.js",
-                      "assets/css/app.css", "data/catalog.json"]
+                      "assets/js/quiz.js", "assets/js/teacher.js", "assets/js/exam.js",
+                      "assets/css/app.css", "data/catalog.json", "data/exams.json"]
           missing = [p for p in required if not pathlib.Path(p).is_file()]
           if missing:
               raise SystemExit("Нет файлов: " + ", ".join(missing))

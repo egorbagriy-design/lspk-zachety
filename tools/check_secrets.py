@@ -14,14 +14,22 @@ OLD = "lspk" + "2026"  # прежний демонстрационный пар�
                        # чтобы сам скрипт не считался его хранителем
 
 
-def current_password() -> str:
-    creds = ROOT / "build" / "admin-credentials.txt"
-    if not creds.is_file():
+def read_password(path: Path) -> str:
+    if not path.is_file():
         return ""
-    for line in creds.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("Пароль:"):
             return line.split(":", 1)[1].strip()
     return ""
+
+
+def current_password() -> str:
+    return read_password(ROOT / "build" / "admin-credentials.txt")
+
+
+def exam_password() -> str:
+    """Пароль оболочки экзаменов ПМ.06 — отдельный от пароля кабинета."""
+    return read_password(ROOT / "build" / "exam-credentials.txt")
 
 
 def tracked_or_new() -> list[Path]:
@@ -38,12 +46,18 @@ def tracked_or_new() -> list[Path]:
 
 def main() -> int:
     password = current_password()
+    exam = exam_password()
     needles = {"прежний демонстрационный пароль": OLD}
     if password:
         needles["текущий пароль"] = password
         needles["фрагмент текущего пароля"] = password[:4]
     else:
         print("ВНИМАНИЕ: build/admin-credentials.txt не найден — текущий пароль не проверяется")
+    if exam:
+        needles["пароль экзаменов ПМ.06"] = exam
+        needles["фрагмент пароля экзаменов"] = exam[:4]
+    else:
+        print("ВНИМАНИЕ: build/exam-credentials.txt не найден — пароль экзаменов не проверяется")
 
     hits: list[str] = []
     files = tracked_or_new()
@@ -67,6 +81,12 @@ def main() -> int:
             hits.append(f"data/access.js содержит лишние поля: {keys}")
         else:
             print("data/access.js: только", ", ".join(sorted(keys)))
+
+    # экзаменационные файлы должны быть зашифрованы, а не лежать открытым HTML
+    for path in sorted((ROOT / "data" / "exams").glob("*.bin")):
+        head = path.read_bytes()[:200].lower()
+        if b"<html" in head or b"<!doctype" in head or b"quest" in head:
+            hits.append(f"{path.relative_to(ROOT).as_posix()} похож на открытый HTML — нужен шифртекст")
 
     print(f"Проверено файлов: {len(files)}")
     if hits:

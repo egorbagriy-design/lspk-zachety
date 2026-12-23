@@ -18,7 +18,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CHECK_PATHS = ["", "quiz.html?id=opd02", "teacher.html", "data/catalog.json", "assets/js/seed.js"]
+CHECK_PATHS = ["", "quiz.html?id=opd02", "teacher.html", "exam.html",
+               "data/catalog.json", "data/exams.json", "assets/js/exam.js"]
 
 
 def repo_slug() -> tuple[str, str]:
