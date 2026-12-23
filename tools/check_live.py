@@ -45,6 +45,10 @@ try:
     try:
         tab.call("Runtime.enable")
         tab.goto(SITE, settle=3.0)
+        # профиль браузера общий, поэтому сессия кабинета сбрасывается: проверяем именно ввод пароля
+        tab.evaluate("(function(){try{localStorage.removeItem('lspk.session')}catch(e){}"
+                     "var b=document.getElementById('teacherBtn');if(b)b.click();return true})()")
+        time.sleep(0.5)
         ok("на живом сайте неверный пароль отклонён", (lambda: (
             tab.evaluate("document.getElementById('teacherBtn').click();true"),
             tab.evaluate("document.getElementById('pw').value='неверный';"
