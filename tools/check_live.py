@@ -4,11 +4,11 @@ import re
 import time
 import urllib.request
 
-from cdp import Server, Tab, read_password, read_exam_password, base_url
+from cdp import Server, Tab, read_password, read_exam_passwords, base_url
 
 SITE = "https://egorbagriy-design.github.io/lspk-zachety/"
 PASSWORD = read_password()
-EXAM_PASSWORD = read_exam_password()
+EXAM_PASSWORDS = read_exam_passwords()
 results = []
 
 
@@ -64,16 +64,31 @@ try:
     finally:
         tab.close()
 
-    # оболочка экзаменов ПМ.06
-    if EXAM_PASSWORD:
+    # оболочка экзаменов ПМ.06: пароли у экзаменов разные
+    if len(EXAM_PASSWORDS) >= 2:
         exam_html = get("exam.html")
         exam_js = get("assets/js/exam.js")
-        ok("exam.html: пароль экзаменов не опубликован", EXAM_PASSWORD not in exam_html)
-        ok("exam.js: пароль экзаменов не опубликован", EXAM_PASSWORD not in exam_js)
-        blob = urllib.request.urlopen(
-            urllib.request.Request(SITE + "data/exams/mdk06-01-02.bin", headers={"User-Agent": "ci"}),
-            timeout=30).read()
-        ok("экзамен отдаётся только шифртекстом", b"<html" not in blob[:200].lower())
+        for exam_id, value in EXAM_PASSWORDS.items():
+            ok(f"exam.html: пароль {exam_id} не опубликован", value not in exam_html)
+            ok(f"exam.js: пароль {exam_id} не опубликован", value not in exam_js)
+        ok("пароли экзаменов различаются", len(set(EXAM_PASSWORDS.values())) == len(EXAM_PASSWORDS))
+        catalog = json.loads(get("data/exams.json"))
+        salts = [item.get("salt", "") for item in catalog["exams"]]
+        ok("data/exams.json: у каждого экзамена своя соль",
+           all(salts) and len(set(salts)) == len(salts))
+        for item in catalog["exams"]:
+            blob = urllib.request.urlopen(
+                urllib.request.Request(SITE + item["file"], headers={"User-Agent": "ci"}),
+                timeout=30).read()
+            ok(f"{item['id']}: отдаётся только шифртекст", b"<html" not in blob[:200].lower())
+
+        first = EXAM_PASSWORDS.get("mdk06-01-02", "")
+        second = EXAM_PASSWORDS.get("mdk06-03-04", "")
+
+        def enter(password: str) -> None:
+            gate.evaluate("document.getElementById('password').value=%r;"
+                          "document.getElementById('loginForm')"
+                          ".dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));true" % password)
 
         gate = Tab("about:blank")
         try:
@@ -90,9 +105,13 @@ try:
             time.sleep(6)
             ok("оболочка экзаменов: неверный пароль отклонён",
                "Неверный пароль" in (gate.evaluate("document.getElementById('gateError').textContent") or ""))
-            gate.evaluate("document.getElementById('password').value=%r;"
-                          "document.getElementById('loginForm')"
-                          ".dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));true" % EXAM_PASSWORD)
+            if second:
+                enter(second)
+                time.sleep(8)
+                ok("оболочка экзаменов: пароль второго экзамена не открывает первый",
+                   "Неверный пароль" in (gate.evaluate("document.getElementById('gateError').textContent") or "")
+                   and gate.evaluate("document.getElementById('examFrame').classList.contains('hidden')"))
+            enter(first)
             time.sleep(12)
             ok("оболочка экзаменов: вход по паролю открывает экзамен",
                not gate.evaluate("document.getElementById('examFrame').classList.contains('hidden')"))
@@ -102,7 +121,8 @@ try:
         finally:
             gate.close()
     else:
-        print("ВНИМАНИЕ: build/exam-credentials.txt нет — оболочка экзаменов не проверяется")
+        print("ВНИМАНИЕ: в build/exam-credentials.txt нет паролей обоих экзаменов — "
+              "оболочка экзаменов не проверяется")
 finally:
     server.close()
 

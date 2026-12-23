@@ -15,7 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-from cdp import Server, Tab, base_url, read_exam_password
+from cdp import Server, Tab, base_url, read_exam_passwords
 
 results: list[tuple[bool, str]] = []
 
@@ -39,7 +39,8 @@ def frame_text(tab: Tab, expression: str):
                         "return (%s);})()" % expression)
 
 
-def exam_flow(server: Server, password: str, index: int) -> None:
+def exam_flow(server: Server, exam_id: str, password: str, index: int,
+              other_password: str = "") -> None:
     tab = Tab("about:blank")
     try:
         tab.call("Runtime.enable")
@@ -63,6 +64,14 @@ def exam_flow(server: Server, password: str, index: int) -> None:
            "Неверный пароль" in (tab.evaluate("document.getElementById('gateError').textContent") or ""))
         ok(f"экзамен {index + 1}: экзамен не открылся",
            tab.evaluate("document.getElementById('examFrame').classList.contains('hidden')"))
+
+        if other_password:
+            # пароль от соседнего экзамена не должен открывать этот
+            submit(tab, other_password)
+            time.sleep(6)
+            ok(f"экзамен {exam_id}: пароль другого экзамена отклонён",
+               "Неверный пароль" in (tab.evaluate("document.getElementById('gateError').textContent") or "")
+               and tab.evaluate("document.getElementById('examFrame').classList.contains('hidden')"))
 
         submit(tab, password)
         time.sleep(8)
@@ -108,6 +117,9 @@ def guard_flow(server: Server) -> None:
         catalog = json.loads(tab.evaluate(
             "fetch('data/exams.json').then(function(r){return r.text()})"))
         ok("защита: каталог содержит оба экзамена", len(catalog["exams"]) == 2)
+        salts = [exam.get("salt", "") for exam in catalog["exams"]]
+        ok("защита: у каждого экзамена своя соль",
+           all(salts) and len(set(salts)) == len(salts))
         for exam in catalog["exams"]:
             body = tab.evaluate("fetch(%r).then(function(r){return r.text()})" % exam["file"])
             ok(f"защита: {exam['id']} нечитаем без пароля",
@@ -119,16 +131,24 @@ def guard_flow(server: Server) -> None:
 
 
 def main() -> int:
-    password = read_exam_password()
-    if not password:
-        print("Нет build/exam-credentials.txt — задайте пароль: py tools/build_exams.py")
+    passwords = read_exam_passwords()
+    if len(passwords) < 2:
+        print("Нет паролей обоих экзаменов в build/exam-credentials.txt — "
+              "задайте: py tools/build_exams.py")
+        return 1
+    if len(set(passwords.values())) < 2:
+        print("ВНИМАНИЕ: пароли экзаменов совпадают — каждый экзамен должен иметь свой пароль")
+    first = passwords.get("mdk06-01-02", "")
+    second = passwords.get("mdk06-03-04", "")
+    if not first or not second:
+        print("В build/exam-credentials.txt нет пароля одного из экзаменов:", ", ".join(passwords))
         return 1
 
     server = Server()
     try:
         guard_flow(server)
-        exam_flow(server, password, 0)
-        exam_flow(server, password, 1)
+        exam_flow(server, "mdk06-01-02", first, 0, second)
+        exam_flow(server, "mdk06-03-04", second, 1, first)
     finally:
         server.close()
 

@@ -5,7 +5,6 @@
     "hash": "SHA-256",
     "iterations": 210000
   },
-  "salt": "52c07be6c1b0c02f8df280e0d8297f7a",
   "exams": [
     {
       "id": "mdk06-01-02",
@@ -15,7 +14,8 @@
       "subtitle": "Внедрение ИС · сопровождение и поддержка",
       "minutes": 90,
       "tasks": 60,
-      "file": "data/exams/mdk06-01-02.bin"
+      "file": "data/exams/mdk06-01-02.bin",
+      "salt": "c549941dd9d7c1043fe9fa2156265810"
     },
     {
       "id": "mdk06-03-04",
@@ -25,7 +25,8 @@
       "subtitle": "Устройство ИС · интеллектуальные системы",
       "minutes": 90,
       "tasks": 60,
-      "file": "data/exams/mdk06-03-04.bin"
+      "file": "data/exams/mdk06-03-04.bin",
+      "salt": "3ad7f148ddb92765bebe8081e64884ad"
     }
   ]
 }

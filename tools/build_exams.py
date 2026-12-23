@@ -2,13 +2,16 @@
 """Шифрование экзаменов ПМ.06 для оболочки exam.html.
 
 Исходные HTML-файлы экзаменов лежат в родительской папке репозитория. Скрипт
-шифрует их паролем (AES-256-GCM, ключ — PBKDF2-HMAC-SHA256) и кладёт в
-`data/exams/` только шифртекст: без пароля содержимое не открыть даже по прямой
-ссылке на файл. В `data/exams.json` остаются лишь названия и параметры ключа.
+шифрует каждый экзамен своим паролем (AES-256-GCM, ключ — PBKDF2-HMAC-SHA256)
+и кладёт в `data/exams/` только шифртекст: без пароля содержимое не открыть
+даже по прямой ссылке на файл. У экзаменов разные пароли, поэтому пароль от
+одного экзамена не даёт доступа к вопросам другого.
 
-    py tools/build_exams.py                    # пароль из build/exam-credentials.txt или новый
-    py tools/build_exams.py --password "..."   # задать свой пароль (не короче 8 символов)
-    py tools/build_exams.py --show             # показать сохранённый пароль
+    py tools/build_exams.py                      # пароли из build/exam-credentials.txt или новые
+    py tools/build_exams.py --password "..."     # один пароль на все экзамены
+    py tools/build_exams.py --password 1:"..."   # пароль для экзамена №1
+    py tools/build_exams.py --password 2:"..."   # пароль для экзамена №2
+    py tools/build_exams.py --show               # показать сохранённые пароли
 
 Нужен пакет `cryptography` (py -m pip install cryptography).
 """
@@ -31,6 +34,7 @@ CATALOG = ROOT / "data" / "exams.json"
 CREDENTIALS = ROOT / "build" / "exam-credentials.txt"
 ITERATIONS = 210000
 IV_BYTES = 12
+MIN_LENGTH = 8
 ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"  # без похожих 1 l i o 0
 
 SOURCES = [
@@ -56,27 +60,57 @@ def generate() -> str:
     return "-".join(raw[i:i + 4] for i in range(0, 16, 4))
 
 
-def load_password() -> str:
+def exam_label(exam_id: str) -> str:
+    """mdk06-01-02 -> МДК 06.01–06.02."""
+    parts = exam_id.split("-")
+    if len(parts) == 3:
+        return f"МДК 06.{parts[1]}–06.{parts[2]}"
+    return exam_id
+
+
+def load_passwords() -> dict[str, str]:
+    """Пароль каждого экзамена по его id из приватного build/exam-credentials.txt."""
+    found: dict[str, str] = {}
     if not CREDENTIALS.is_file():
-        return ""
+        return found
+    current = ""
     for line in CREDENTIALS.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"\s*Пароль\s+([^:]+?)\s*:\s*(\S+)\s*$", line)
+        if match:
+            for item in SOURCES:
+                if item["id"] == match.group(1) or exam_label(item["id"]) == match.group(1):
+                    found[item["id"]] = match.group(2)
+            continue
         if line.startswith("Пароль:"):
-            return line.split(":", 1)[1].strip()
-    return ""
+            current = line.split(":", 1)[1].strip()
+    if current:
+        for item in SOURCES:
+            found.setdefault(item["id"], current)
+    return found
 
 
-def save_credentials(password: str) -> None:
+def save_credentials(passwords: dict[str, str]) -> None:
     CREDENTIALS.parent.mkdir(parents=True, exist_ok=True)
-    CREDENTIALS.write_text(
-        "Пароль для входа на экзамены ПМ.06\n"
-        "Сайт: https://egorbagriy-design.github.io/lspk-zachety/exam.html\n\n"
-        f"Пароль: {password}\n\n"
-        "Пароль действует на оба экзамена (МДК 06.01–06.02 и МДК 06.03–06.04).\n"
-        "Передайте его преподавателю лично. Это отдельный пароль: пароль кабинета\n"
-        "преподавателя студентам сообщать нельзя.\n"
-        "Сменить пароль: py tools/build_exams.py --password \"новый\"\n",
-        encoding="utf-8",
-    )
+    lines = [
+        "Пароли для входа на экзамены ПМ.06",
+        "Сайт: https://egorbagriy-design.github.io/lspk-zachety/exam.html",
+        "",
+        "У каждого экзамена свой пароль: пароль от одного экзамена не открывает",
+        "вопросы другого. Передавайте студенту только тот пароль, который нужен",
+        "ему на этом экзамене.",
+        "",
+    ]
+    for item in SOURCES:
+        lines.append(f"{exam_label(item['id'])} ({item['id']}):")
+        lines.append(f"Пароль {item['id']}: {passwords[item['id']]}")
+        lines.append("")
+    lines += [
+        "Это отдельные пароли: пароль кабинета преподавателя студентам сообщать нельзя.",
+        'Сменить один пароль: py tools/build_exams.py --password 1:"новый"',
+        'Сменить все: py tools/build_exams.py --password "новый"',
+        "",
+    ]
+    CREDENTIALS.write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 
 def parse_exam(text: str) -> tuple[str, str, str, int, int]:
@@ -103,17 +137,30 @@ def parse_exam(text: str) -> tuple[str, str, str, int, int]:
     return title, number, module, minutes, tasks
 
 
+def parse_overrides(values: list[str]) -> dict[str, str]:
+    """--password 1:"abc" -> {"1": "abc"}; --password "abc" -> {"": "abc"}."""
+    overrides: dict[str, str] = {}
+    for value in values:
+        key, _, password = value.partition(":")
+        if key.isdigit():
+            overrides[key] = password
+        else:
+            overrides[""] = value
+    return overrides
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--password", help="заданный пароль вместо сохранённого или генерации")
-    parser.add_argument("--show", action="store_true", help="показать сохранённый пароль")
+    parser.add_argument("--password", action="append", default=[],
+                        help='пароль: "свой" для всех или 1:"свой" для экзамена №1')
+    parser.add_argument("--show", action="store_true", help="показать сохранённые пароли")
     parser.add_argument("--source-dir", help="папка с исходными HTML-файлами экзаменов")
     args = parser.parse_args()
 
     if args.show:
-        password = load_password()
-        if not password:
-            print("Сохранённого пароля нет. Задайте: py tools/build_exams.py")
+        passwords = load_passwords()
+        if not passwords:
+            print("Сохранённых паролей нет. Задайте: py tools/build_exams.py")
             return 1
         print(CREDENTIALS.read_text(encoding="utf-8"))
         return 0
@@ -127,20 +174,29 @@ def main() -> int:
         print("Укажите папку: py tools/build_exams.py --source-dir \"путь\"")
         return 1
 
-    password = args.password or load_password() or generate()
-    if len(password) < 8:
-        print("Пароль короче 8 символов — выберите более длинный.")
+    overrides = parse_overrides(args.password)
+    shared = overrides.get("")
+    if shared is not None and len(shared) < MIN_LENGTH:
+        print(f"Пароль короче {MIN_LENGTH} символов — выберите более длинный.")
         return 1
 
-    salt = secrets.token_bytes(16)
-    key = derive_key(password, salt)
-    EXAMS_DIR.mkdir(parents=True, exist_ok=True)
+    saved = load_passwords()
+    passwords: dict[str, str] = {}
+    for position, item in enumerate(SOURCES, start=1):
+        password = overrides.get(str(position)) or shared or saved.get(item["id"]) or generate()
+        if len(password) < MIN_LENGTH:
+            print(f"Пароль экзамена {item['id']} короче {MIN_LENGTH} символов.")
+            return 1
+        passwords[item["id"]] = password
 
+    EXAMS_DIR.mkdir(parents=True, exist_ok=True)
     entries = []
     for item in SOURCES:
         source = source_dir / item["source"]
         html = source.read_bytes()
         title, number, module, minutes, tasks = parse_exam(html.decode("utf-8"))
+        salt = secrets.token_bytes(16)
+        key = derive_key(passwords[item["id"]], salt)
         iv = secrets.token_bytes(IV_BYTES)
         blob = iv + AESGCM(key).encrypt(iv, html, item["id"].encode("utf-8"))
         target = EXAMS_DIR / (item["id"] + ".bin")
@@ -154,6 +210,7 @@ def main() -> int:
             "minutes": minutes,
             "tasks": tasks,
             "file": target.relative_to(ROOT).as_posix(),
+            "salt": salt.hex(),
         })
         print(f"  {item['source']} -> {target.relative_to(ROOT).as_posix()} "
               f"({len(html)} -> {len(blob)} байт, заданий: {tasks})")
@@ -161,16 +218,16 @@ def main() -> int:
     catalog = {
         "module": "ПМ.06",
         "kdf": {"name": "PBKDF2", "hash": "SHA-256", "iterations": ITERATIONS},
-        "salt": salt.hex(),
         "exams": entries,
     }
     CATALOG.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n",
                        encoding="utf-8", newline="\n")
-    save_credentials(password)
+    save_credentials(passwords)
     print("Каталог:", CATALOG.relative_to(ROOT).as_posix())
-    print("Пароль сохранён приватно:", CREDENTIALS.relative_to(ROOT).as_posix())
-    print("\nПароль экзаменов (передать преподавателю лично):")
-    print("   " + password)
+    print("Пароли сохранены приватно:", CREDENTIALS.relative_to(ROOT).as_posix())
+    print("\nПароли экзаменов (передать студенту только нужный):")
+    for item in SOURCES:
+        print(f"   {item['id']}: {passwords[item['id']]}")
     return 0
 
 

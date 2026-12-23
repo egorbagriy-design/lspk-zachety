@@ -77,9 +77,22 @@
     el("password").focus();
   }
 
-  /* ---------- ключ из пароля ---------- */
+  /* ---------- ключ из пароля ----------
+     Соль своя у каждого экзамена, поэтому пароль от одного экзамена не даёт
+     ключа ни к другому, ни даже к подбору по заранее посчитанным хэшам. */
   function toHexBytes(hex) {
     return new Uint8Array(hex.match(/../g).map(function (h) { return parseInt(h, 16); }));
+  }
+
+  function bytesToHex(bytes) {
+    var out = "";
+    for (var i = 0; i < bytes.length; i++) out += ("0" + bytes[i].toString(16)).slice(-2);
+    return out;
+  }
+
+  /* Соль у каждого экзамена своя: пароль от одного не даёт ключа к другому. */
+  function saltOf(exam) {
+    return (exam && exam.salt) || catalog.salt;
   }
 
   function hasWebCrypto() {
@@ -141,14 +154,15 @@
 
   function textBytes(text) { return new TextEncoder().encode(String(text)); }
 
-  /* Возвращает промис с материалом ключа: CryptoKey при WebCrypto или Uint8Array. */
-  function deriveKey(password) {
+  /* Возвращает промис с материалом ключа: Uint8Array при WebCrypto, иначе строка.
+     Соль берётся у конкретного экзамена — у каждого она своя. */
+  function deriveKey(password, exam) {
     var iterations = (catalog.kdf && catalog.kdf.iterations) || 210000;
-    var salt = toHexBytes(catalog.salt);
+    var hex = saltOf(exam);
     if (!hasWebCrypto()) {
-      var digest = sha256Bytes(textBytes(password + "|" + catalog.salt));
+      var digest = sha256Bytes(textBytes(password + "|" + hex));
       for (var i = 1; i < iterations; i++) {
-        digest = sha256Bytes(textBytes(digest.join("") + "|" + catalog.salt + "|" + i));
+        digest = sha256Bytes(textBytes(bytesToHex(digest) + "|" + hex + "|" + i));
       }
       return Promise.resolve(digest);
     }
@@ -157,7 +171,9 @@
     return window.crypto.subtle.importKey("raw", textBytes(password), { name: "PBKDF2" }, false, ["deriveBits"])
       .then(function (base) {
         return window.crypto.subtle.deriveBits(
-          { name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" }, base, 256);
+          { name: "PBKDF2", salt: toHexBytes(hex), iterations: iterations, hash: "SHA-256" }, base, 256);
+      }).then(function (bits) {
+        return new Uint8Array(bits);
       });
   }
 
@@ -218,7 +234,7 @@
     var button = el("loginOk");
     button.disabled = true;
     button.textContent = "Проверка пароля…";
-    deriveKey(password).then(function (material) {
+    deriveKey(password, pendingExam).then(function (material) {
       return openExam(pendingExam, material);
     }).then(function (html) {
       write(LS.session, { at: Date.now(), exam: pendingExam.id });

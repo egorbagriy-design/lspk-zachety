@@ -27,9 +27,17 @@ def current_password() -> str:
     return read_password(ROOT / "build" / "admin-credentials.txt")
 
 
-def exam_password() -> str:
-    """Пароль оболочки экзаменов ПМ.06 — отдельный от пароля кабинета."""
-    return read_password(ROOT / "build" / "exam-credentials.txt")
+def exam_passwords() -> dict[str, str]:
+    """Пароли экзаменов ПМ.06: у каждого свой, отдельный от пароля кабинета."""
+    path = ROOT / "build" / "exam-credentials.txt"
+    if not path.is_file():
+        return {}
+    found: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"\s*Пароль\s+(\S+?)\s*:\s*(\S+)\s*$", line)
+        if match:
+            found[match.group(1)] = match.group(2)
+    return found
 
 
 def tracked_or_new() -> list[Path]:
@@ -46,18 +54,21 @@ def tracked_or_new() -> list[Path]:
 
 def main() -> int:
     password = current_password()
-    exam = exam_password()
+    exams = exam_passwords()
     needles = {"прежний демонстрационный пароль": OLD}
     if password:
         needles["текущий пароль"] = password
         needles["фрагмент текущего пароля"] = password[:4]
     else:
         print("ВНИМАНИЕ: build/admin-credentials.txt не найден — текущий пароль не проверяется")
-    if exam:
-        needles["пароль экзаменов ПМ.06"] = exam
-        needles["фрагмент пароля экзаменов"] = exam[:4]
+    if exams:
+        for exam_id, value in exams.items():
+            needles[f"пароль экзамена {exam_id}"] = value
+            needles[f"фрагмент пароля {exam_id}"] = value[:4]
+        if len(set(exams.values())) < len(exams):
+            hits.append("пароли экзаменов совпадают — у каждого экзамена должен быть свой пароль")
     else:
-        print("ВНИМАНИЕ: build/exam-credentials.txt не найден — пароль экзаменов не проверяется")
+        print("ВНИМАНИЕ: build/exam-credentials.txt не найден — пароли экзаменов не проверяются")
 
     hits: list[str] = []
     files = tracked_or_new()

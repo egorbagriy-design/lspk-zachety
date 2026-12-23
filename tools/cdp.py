@@ -13,6 +13,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import socket
 import struct
 import subprocess
@@ -254,9 +255,20 @@ def read_password(path: str = "admin-credentials.txt") -> str:
     return ""
 
 
-def read_exam_password() -> str:
-    """Пароль оболочки экзаменов ПМ.06."""
-    return read_password("exam-credentials.txt")
+def read_exam_passwords() -> dict[str, str]:
+    """Пароль каждого экзамена ПМ.06 по его id (у экзаменов разные пароли)."""
+    creds = ROOT / "build" / "exam-credentials.txt"
+    if not creds.is_file():
+        return {}
+    found: dict[str, str] = {}
+    fallback = ""
+    for line in creds.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"\s*Пароль\s+(\S+?)\s*:\s*(\S+)\s*$", line)
+        if match:
+            found[match.group(1)] = match.group(2)
+        elif line.startswith("Пароль:"):
+            fallback = line.split(":", 1)[1].strip()
+    return found or ({"mdk06-01-02": fallback} if fallback else {})
 
 
 def inject_password(tab: Tab, password: str) -> None:
