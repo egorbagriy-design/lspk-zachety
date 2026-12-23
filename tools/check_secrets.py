@@ -12,6 +12,7 @@ PUBLIC_SUFFIXES = {".js", ".html", ".json", ".md", ".css", ".yml", ".py", ".txt"
 SKIP_DIRS = {".git", "build", "__pycache__", "node_modules"}
 OLD = "lspk" + "2026"  # прежний демонстрационный пароль; собран из частей,
                        # чтобы сам скрипт не считался его хранителем
+PROJECT_WORDS = {"lspk", "заче", "exam", "пм06"}
 
 
 def read_password(path: Path) -> str:
@@ -52,25 +53,33 @@ def tracked_or_new() -> list[Path]:
     return files
 
 
+def fragment_of(value: str) -> str:
+    """Первые 4 символа пароля; совпадающие с названием проекта не годятся как примета."""
+    head = value[:4]
+    if head.lower() in PROJECT_WORDS or len(head) < 4:
+        return ""
+    return head
+
+
 def main() -> int:
+    hits: list[str] = []
     password = current_password()
     exams = exam_passwords()
     needles = {"прежний демонстрационный пароль": OLD}
     if password:
         needles["текущий пароль"] = password
-        needles["фрагмент текущего пароля"] = password[:4]
+        needles["фрагмент текущего пароля"] = fragment_of(password)
     else:
         print("ВНИМАНИЕ: build/admin-credentials.txt не найден — текущий пароль не проверяется")
     if exams:
         for exam_id, value in exams.items():
             needles[f"пароль экзамена {exam_id}"] = value
-            needles[f"фрагмент пароля {exam_id}"] = value[:4]
+            needles[f"фрагмент пароля {exam_id}"] = fragment_of(value)
         if len(set(exams.values())) < len(exams):
             hits.append("пароли экзаменов совпадают — у каждого экзамена должен быть свой пароль")
     else:
         print("ВНИМАНИЕ: build/exam-credentials.txt не найден — пароли экзаменов не проверяются")
 
-    hits: list[str] = []
     files = tracked_or_new()
     for path in files:
         try:
